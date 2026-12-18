@@ -42,7 +42,7 @@
     if (layout) layout.hidden = false;
     render(loadState());
     subscribe(render);
-    initSync();
+    initSync({ isAdmin: true });
   }
 
   function initAdminAuthGate() {

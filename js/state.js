@@ -851,7 +851,7 @@
       );
 
       const expected = String(question.answer || "").trim();
-      if (!expected || expected === "[REVIEW REQUIRED]") {
+      if (!expected || expected === "[REVIEW REQUIRED]" || expected === "[PROTECTED]") {
         throw createCodedError(
           "This question does not have a valid expected answer configured.",
           "INVALID_EXPECTED_ANSWER"
@@ -1224,33 +1224,48 @@
   // ---------------------------------------------------------------------------
   // Supabase PostgREST Sync Helpers
   // ---------------------------------------------------------------------------
-  function supabaseHeaders() {
-    return {
+  function supabaseHeaders({ isAdmin = false } = {}) {
+    const headers = {
       "Content-Type": "application/json",
       apikey: cfg.supabase.anonKey,
-      Authorization: `Bearer ${cfg.supabase.anonKey}`,
       Prefer: "resolution=merge-duplicates"
     };
+    if (String(cfg.supabase.anonKey || "").startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.supabase.anonKey}`;
+    }
+    if (isAdmin && cfg.adminPasscode) {
+      headers["x-admin-passcode"] = String(cfg.adminPasscode);
+    }
+    return headers;
   }
 
-  async function pullFromSupabase() {
+  async function pullFromSupabase({ isAdmin = false } = {}) {
     if (!cfg.supabase?.enabled || !cfg.supabase.url || !cfg.supabase.anonKey) {
       return null;
     }
     const base = cfg.supabase.url.replace(/\/$/, "");
     const gameId = encodeURIComponent(cfg.supabase.gameId);
-    const headers = supabaseHeaders();
+    const headers = supabaseHeaders({ isAdmin });
 
-    const tables = [
-      ["games", `id=eq.${gameId}`],
-      ["teams", `game_id=eq.${gameId}`],
-      ["players", `game_id=eq.${gameId}`],
-      ["questions", `game_id=eq.${gameId}`],
-      ["stations", `game_id=eq.${gameId}&order=question_number.asc`],
-      ["solves", `game_id=eq.${gameId}`],
-      ["answer_attempts", `game_id=eq.${gameId}`],
-      ["activity_events", `game_id=eq.${gameId}`]
-    ];
+    const tables = isAdmin
+      ? [
+          ["games", `id=eq.${gameId}`],
+          ["teams", `game_id=eq.${gameId}`],
+          ["players", `game_id=eq.${gameId}`],
+          ["questions", `game_id=eq.${gameId}`],
+          ["stations", `game_id=eq.${gameId}&order=question_number.asc`],
+          ["solves", `game_id=eq.${gameId}`],
+          ["answer_attempts", `game_id=eq.${gameId}`],
+          ["activity_events", `game_id=eq.${gameId}`]
+        ]
+      : [
+          ["games", `id=eq.${gameId}`],
+          ["teams", `game_id=eq.${gameId}`],
+          ["players", `game_id=eq.${gameId}`],
+          ["player_station_view", `game_id=eq.${gameId}&order=question_number.asc`],
+          ["solves", `game_id=eq.${gameId}`],
+          ["activity_events", `game_id=eq.${gameId}`]
+        ];
 
     const results = await Promise.all(
       tables.map(async ([table, query]) => {
@@ -1262,6 +1277,56 @@
 
     const mapByTable = Object.fromEntries(results);
     const existing = loadState();
+
+    let stations = [];
+    let questions = [];
+
+    if (isAdmin) {
+      questions = (mapByTable.questions || []).map((q) => ({
+        id: q.id,
+        gameId: q.game_id,
+        question: q.question,
+        hint: q.hint,
+        answer: q.answer,
+        points: q.points,
+        createdAt: q.created_at,
+        updatedAt: q.updated_at
+      }));
+      stations = (mapByTable.stations || []).map((s) => ({
+        id: s.id,
+        gameId: s.game_id,
+        qrCode: s.qr_code,
+        questionNumber: s.question_number,
+        description: s.description,
+        questionId: s.question_id
+      }));
+    } else {
+      const seenQuestionIds = new Set();
+      (mapByTable.player_station_view || []).forEach((row) => {
+        stations.push({
+          id: row.station_id,
+          gameId: row.game_id,
+          qrCode: row.qr_code,
+          questionNumber: row.question_number,
+          description: "",
+          questionId: row.question_id
+        });
+        if (row.question_id && !seenQuestionIds.has(row.question_id)) {
+          seenQuestionIds.add(row.question_id);
+          questions.push({
+            id: row.question_id,
+            gameId: row.game_id,
+            question: row.question || "",
+            hint: row.hint || "",
+            answer: "[PROTECTED]",
+            points: Number(row.points || 0),
+            createdAt: existing.updatedAt,
+            updatedAt: existing.updatedAt
+          });
+        }
+      });
+    }
+
     const next = {
       schemaVersion: 3,
       updatedAt: new Date().toISOString(),
@@ -1288,24 +1353,8 @@
         name: p.name,
         joinedAt: p.joined_at
       })),
-      questions: (mapByTable.questions || []).map((q) => ({
-        id: q.id,
-        gameId: q.game_id,
-        question: q.question,
-        hint: q.hint,
-        answer: q.answer,
-        points: q.points,
-        createdAt: q.created_at,
-        updatedAt: q.updated_at
-      })),
-      stations: (mapByTable.stations || []).map((s) => ({
-        id: s.id,
-        gameId: s.game_id,
-        qrCode: s.qr_code,
-        questionNumber: s.question_number,
-        description: s.description,
-        questionId: s.question_id
-      })),
+      questions,
+      stations,
       solves: (mapByTable.solves || []).map((s) => ({
         id: s.id,
         gameId: s.game_id,
@@ -1348,7 +1397,10 @@
       return;
     }
     const base = cfg.supabase.url.replace(/\/$/, "");
-    const headers = supabaseHeaders();
+    const isAdminSession =
+      typeof global.sessionStorage !== "undefined" &&
+      global.sessionStorage.getItem(cfg.adminSessionKey || "qr_scavenger_hunt_admin_auth_v1") === "1";
+    const headers = supabaseHeaders({ isAdmin: isAdminSession });
 
     const upsert = (table, rows) => {
       if (!rows.length) return Promise.resolve();
@@ -1453,15 +1505,18 @@
     );
   }
 
-  function initSync(pollIntervalMs = 5000) {
+  function initSync(opts = {}) {
+    const options = typeof opts === "number" ? { pollIntervalMs: opts } : opts;
+    const pollIntervalMs = options.pollIntervalMs || 5000;
+    const isAdmin = Boolean(options.isAdmin);
     if (!cfg.supabase?.enabled || !cfg.supabase.url || !cfg.supabase.anonKey) {
       return () => {};
     }
-    pullFromSupabase().catch(() => {});
+    pullFromSupabase({ isAdmin }).catch(() => {});
     const timer =
       typeof global.setInterval === "function"
         ? global.setInterval(() => {
-            pullFromSupabase().catch(() => {});
+            pullFromSupabase({ isAdmin }).catch(() => {});
           }, pollIntervalMs)
         : null;
     return () => {
