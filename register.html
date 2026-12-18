@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Scavenger Hunt — Player Registration</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/player.css" />
+</head>
+<body class="page-player">
+  <header class="player-header">
+    <div class="team-badge">
+      <div class="team-icon" aria-hidden="true">QR</div>
+      <div>
+        <div class="team-name">Player Registration</div>
+        <div class="team-meta" id="regGameStatus">Status: SETUP</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="index.html" class="btn btn-ghost btn-sm">Player View</a>
+    </div>
+  </header>
+
+  <main class="player-main">
+    <section class="card" id="regCard">
+      <div class="eyebrow">Join the Scavenger Hunt</div>
+      <h1 class="section-title">Register Your Player Profile</h1>
+      <p class="section-sub">Enter your name and select your assigned team.</p>
+
+      <div class="feedback" id="regStatusBanner" role="status" aria-live="polite" style="margin-bottom:12px;"></div>
+
+      <form class="stack-form" id="registerForm">
+        <label class="field">
+          <span>Player Name</span>
+          <input type="text" id="regPlayerName" placeholder="e.g., Alex" autocomplete="name" required />
+        </label>
+        <label class="field">
+          <span>Select Team</span>
+          <select id="regTeamSelect" required>
+            <option value="">Choose a team...</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary" id="regSubmitBtn">Complete Registration</button>
+      </form>
+    </section>
+
+    <section class="card" id="regConfirmCard" hidden>
+      <div class="eyebrow">Registration Confirmed</div>
+      <h2 class="section-title" id="regConfirmTitle">Welcome!</h2>
+      <p class="section-sub" id="regConfirmDetails"></p>
+      <a href="index.html" class="btn btn-primary" style="width:100%;">Go to Hunt Scanner →</a>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Primary Views">
+    <a href="index.html" class="nav-item">Hunt</a>
+    <a href="register.html" class="nav-item active" aria-current="page">Register</a>
+    <a href="scoreboard.html" class="nav-item">Scoreboard</a>
+  </nav>
+
+  <script src="js/config.js"></script>
+  <script src="js/stations-seed.js"></script>
+  <script src="js/migration.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>

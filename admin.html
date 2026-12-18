@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Scavenger Hunt — Admin Dashboard</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="page-admin">
+  <div id="adminAuthOverlay" hidden style="position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:20px;">
+    <form class="card stack-form" id="adminAuthForm" style="max-width:380px;width:100%;">
+      <div class="eyebrow">Organizer Access</div>
+      <h1 class="section-title">Enter Admin Passcode</h1>
+      <p class="section-sub" style="margin-bottom:4px;">Protected organizer dashboard.</p>
+      <label class="field">
+        <span>Passcode</span>
+        <input type="password" id="adminPasscodeInput" autocomplete="current-password" required />
+      </label>
+      <div class="feedback" id="adminAuthFeedback" role="status" aria-live="polite"></div>
+      <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;">
+        <a href="index.html" class="sidebar-link">← Player View</a>
+        <a href="scoreboard.html" class="sidebar-link">Scoreboard →</a>
+      </div>
+    </form>
+  </div>
+  <div class="admin-layout" id="adminLayoutRoot">
+    <aside class="admin-sidebar">
+      <div class="sidebar-top">
+        <div class="brand">Hunt Control</div>
+        <div class="sidebar-sub">Stations, questions &amp; lifecycle</div>
+      </div>
+
+      <nav class="tab-nav" aria-label="Admin Sections">
+        <button type="button" class="tab-btn active" data-tab="stations">Stations (50)</button>
+        <button type="button" class="tab-btn" data-tab="questions">Questions</button>
+        <button type="button" class="tab-btn" data-tab="teams">Teams &amp; Players</button>
+        <button type="button" class="tab-btn" data-tab="metrics">Lifecycle &amp; Results</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="scoreboard.html" class="sidebar-link">Open Main Scoreboard →</a>
+        <a href="register.html" class="sidebar-link">Open Registration Page →</a>
+        <a href="index.html" class="sidebar-link">Open Player View →</a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-banner" id="adminBanner" role="status" aria-live="polite" hidden></div>
+
+      <!-- Stations (50) Tab -->
+      <section class="tab-panel active" id="panel-stations">
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Permanent QR Station Registry</div>
+              <h2 class="section-title">50 Predefined Stations &amp; Printable QRs</h2>
+              <p class="section-sub" style="margin-bottom:0;">QR tokens are permanent and independent of question content. Physical descriptions are admin-only.</p>
+            </div>
+            <div class="utility-row">
+              <button type="button" class="btn btn-primary btn-sm" id="openBulkQrPanelBtn">Generate / Print QR Codes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="bulkQrPanel" hidden>
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Bulk QR Generation, Verification &amp; Export</div>
+              <h3 class="section-title-sm">All 50 Station QR Codes</h3>
+              <p class="section-sub" id="bulkQrVerifyStatus" style="margin-bottom:0;">Click Generate &amp; Verify to render and decode-check all 50 station QR codes.</p>
+            </div>
+            <div class="utility-row">
+              <button type="button" class="btn btn-primary btn-sm" id="verifyBulkQrBtn">Generate &amp; Verify 50 QRs</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="downloadZipQrBtn" disabled>Download ZIP (50 PNGs)</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="downloadAllQrBtn" disabled>Print / Save A4 PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="closeBulkQrPanelBtn">Close</button>
+            </div>
+          </div>
+          <div class="bulk-qr-grid" id="bulkQrGrid"></div>
+        </div>
+
+        <div class="card" id="stationQrPreviewCard" hidden>
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Station QR Preview</div>
+              <h3 class="section-title-sm" id="stationQrTitle">Station QR</h3>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="closeStationQrBtn">Close</button>
+          </div>
+          <div class="qrcode-wrapper" style="margin-top:0;padding-top:0;border-top:none;">
+            <canvas id="qrcodeCanvas" width="256" height="256"></canvas>
+            <div class="mono-muted" id="qrcodeTargetUrl" style="text-align:center;margin-top:8px;word-break:break-all;"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="downloadQrcode">Download QR PNG</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Station Assignments</div>
+              <h2 class="section-title-sm">All 50 Stations</h2>
+            </div>
+            <span class="mono-muted" id="stationAssignedLabel">0 / 50 assigned</span>
+          </div>
+          <div class="data-list" id="stationsRegistryList"></div>
+        </div>
+      </section>
+
+      <!-- Questions Tab -->
+      <section class="tab-panel" id="panel-questions">
+        <div class="card">
+          <div class="eyebrow">Question Builder</div>
+          <h2 class="section-title">Add or Update Question</h2>
+          <form class="station-form" id="questionForm">
+            <label class="field">
+              <span>Points</span>
+              <input type="number" id="questionPtsInput" min="0" step="10" value="100" required />
+            </label>
+            <label class="field">
+              <span>Assign to Station (optional)</span>
+              <select id="questionStationSelect">
+                <option value="">Unassigned (save to question bank)</option>
+              </select>
+            </label>
+            <label class="field span-2">
+              <span>Challenge Question</span>
+              <input type="text" id="questionQuestionInput" placeholder="e.g., What year is cast into the bell?" required />
+            </label>
+            <label class="field span-2">
+              <span>Answer Hint</span>
+              <input type="text" id="questionClueInput" placeholder="e.g., Check the base of the bell near the rim." required />
+            </label>
+            <label class="field span-2">
+              <span>Expected Answer (case-insensitive match)</span>
+              <input type="text" id="questionAnswerInput" placeholder="e.g., 1894" required />
+            </label>
+            <div class="form-actions span-2">
+              <button type="submit" class="btn btn-primary" id="saveQuestionBtn">Save Question</button>
+              <button type="button" class="btn btn-ghost" id="cancelEditQuestionBtn" hidden>Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Question Bank</div>
+              <h2 class="section-title-sm">Assigned &amp; Unassigned Questions</h2>
+            </div>
+            <span class="mono-muted" id="questionCountLabel">0 questions</span>
+          </div>
+          <div class="data-list" id="questionsList"></div>
+        </div>
+      </section>
+
+      <!-- Teams & Players Tab -->
+      <section class="tab-panel" id="panel-teams">
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Player Registration Link</div>
+              <h2 class="section-title-sm">Share Registration Page</h2>
+              <p class="section-sub" style="margin-bottom:0;" id="registrationUrlDisplay"></p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="showRegQrBtn">Registration QR</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Roster Management</div>
+          <h2 class="section-title">Create Team</h2>
+          <form class="team-form" id="addTeamForm">
+            <label class="field">
+              <span>Team Name</span>
+              <input type="text" id="adminTeamName" placeholder="e.g., Harbour Hawks" required />
+            </label>
+            <label class="field">
+              <span>Initial Players (optional, comma-separated)</span>
+              <input type="text" id="adminTeamPlayers" placeholder="e.g., Zara, David, Nia" />
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Create Team</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Participants</div>
+              <h2 class="section-title-sm">Teams &amp; Registered Players</h2>
+            </div>
+            <span class="mono-muted" id="teamCountLabel">0 teams</span>
+          </div>
+          <div class="data-list" id="teamsAdminList"></div>
+        </div>
+      </section>
+
+      <!-- Lifecycle & Results Tab -->
+      <section class="tab-panel" id="panel-metrics">
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <div class="eyebrow">Game Lifecycle Control</div>
+              <h2 class="section-title">Status: <span class="badge badge-cobalt" id="gameStatusBadge">SETUP</span></h2>
+            </div>
+            <label class="inline-check">
+              <input type="checkbox" id="lateRegToggle" checked />
+              <span>Allow late registration during LIVE</span>
+            </label>
+          </div>
+          <div class="utility-row">
+            <button type="button" class="btn btn-secondary" id="btnOpenReg">Open Registration</button>
+            <button type="button" class="btn btn-primary" id="btnStartGame">Start Game</button>
+            <button type="button" class="btn btn-danger" id="btnFinishGame">Finish Game</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-box">
+            <div class="eyebrow">Total Teams</div>
+            <div class="kpi-num mono" id="kpiTeams">0</div>
+          </div>
+          <div class="card kpi-box">
+            <div class="eyebrow">Total Players</div>
+            <div class="kpi-num mono" id="kpiPlayers">0</div>
+          </div>
+          <div class="card kpi-box">
+            <div class="eyebrow">Total Solves</div>
+            <div class="kpi-num mono" id="kpiSolves">0</div>
+          </div>
+          <div class="card kpi-box">
+            <div class="eyebrow">Points Awarded</div>
+            <div class="kpi-num mono" id="kpiPoints">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Spreadsheet Exports</div>
+          <h2 class="section-title">Export Game Results (CSV)</h2>
+          <div class="utility-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary btn-sm" data-csv="complete">Complete Results Bundle</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csv="rankings">Team Rankings</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csv="players">Players</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csv="solves">Solves</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csv="attempts">Answer Attempts</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csv="activity">Activity History</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csv="stations">Stations &amp; Questions</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Audit &amp; Activity Review</div>
+          <h2 class="section-title-sm">Recent Solves, Attempts &amp; Game History</h2>
+          <div class="data-list" id="auditReviewList" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">State, Backup &amp; Reset</div>
+          <h2 class="section-title">JSON Snapshot &amp; Clean Reset</h2>
+          <p class="section-sub">Resetting archives completed game results and reverts the app to its clean state: only the 50 permanent QR codes remain (all questions, teams, players, solves, and descriptions are cleared).</p>
+          <div class="utility-row">
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn">Export State JSON</button>
+            <label class="btn btn-outline file-label">
+              Import State JSON
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+            <button type="button" class="btn btn-danger" id="resetGameBtn">Reset to Clean State</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/stations-seed.js"></script>
+  <script src="js/migration.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.0/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

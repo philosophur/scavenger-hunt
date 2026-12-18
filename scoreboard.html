@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Scavenger Hunt — Public Scoreboard</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/scoreboard.css" />
+</head>
+<body class="page-scoreboard">
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <div class="scoreboard-shell">
+    <header class="board-header">
+      <div>
+        <div class="eyebrow">Main Display · <span id="boardGameStatus">SETUP</span></div>
+        <h1>Live Hunt Scoreboard</h1>
+      </div>
+      <div class="header-controls">
+        <span class="live-pill" id="syncStatusPill">
+          <span class="live-dot"></span>
+          <span id="syncStatusText">LIVE SYNC</span>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" id="presentationToggleBtn">Presentation Mode</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="fullscreenToggleBtn">Fullscreen</button>
+        <a href="index.html" class="btn btn-secondary btn-sm nav-control">Player View</a>
+        <a href="register.html" class="btn btn-outline btn-sm nav-control">Register</a>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="Event Metrics">
+      <article class="card metric-card">
+        <div class="eyebrow">Leading Team</div>
+        <div class="metric-value" id="leaderName">—</div>
+        <div class="metric-sub" id="leaderScore">0 PTS</div>
+      </article>
+      <article class="card metric-card">
+        <div class="eyebrow">Teams &amp; Players</div>
+        <div class="metric-value mono" id="totalTeamsMetric">0</div>
+        <div class="metric-sub" id="totalPlayersMetric">0 registered players</div>
+      </article>
+      <article class="card metric-card">
+        <div class="eyebrow">Solves &amp; Points</div>
+        <div class="metric-value mono" id="totalSolvesMetric">0</div>
+        <div class="metric-sub" id="questionPoolMetric">0 PTS across 0 questions</div>
+      </article>
+    </section>
+
+    <div class="board-content-grid">
+      <section class="card board-card">
+        <table class="board-table" aria-label="Team Rankings">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Team</th>
+              <th>Solved</th>
+              <th>Progress</th>
+              <th>Points</th>
+            </tr>
+          </thead>
+          <tbody id="scoreboardBody"></tbody>
+        </table>
+      </section>
+
+      <aside class="card activity-card">
+        <div class="section-row">
+          <div>
+            <div class="eyebrow">Real-Time Feed</div>
+            <h2 class="section-title-sm">Recent Activity</h2>
+          </div>
+          <span class="mono-muted" id="activityCountLabel">0 events</span>
+        </div>
+        <div class="activity-feed" id="activityFeed"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/stations-seed.js"></script>
+  <script src="js/migration.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/scoreboard.js"></script>
+</body>
+</html>

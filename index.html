@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Scavenger Hunt — Player View</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/player.css" />
+</head>
+<body class="page-player">
+  <header class="player-header">
+    <div class="team-badge">
+      <div class="team-icon" id="teamInitial" aria-hidden="true">T</div>
+      <div>
+        <div class="team-name" id="teamNameDisplay">TRAILBLAZERS</div>
+        <div class="team-meta" id="teamMembersDisplay">2 players</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="pts-pill" id="teamPts">0 PTS</div>
+      <button type="button" class="btn btn-ghost btn-sm" id="openTeamModalBtn">Switch / Join</button>
+    </div>
+  </header>
+
+  <main class="player-main">
+    <section class="join-card card" id="joinCard" hidden>
+      <div class="eyebrow">Join the Hunt</div>
+      <h1 class="section-title">Register or Select a Team</h1>
+      <p class="section-sub">Enter a team name and optional player names to start solving question clues.</p>
+      <form class="stack-form" id="joinTeamForm">
+        <label class="field">
+          <span>Team Name</span>
+          <input type="text" id="joinTeamName" placeholder="e.g., Coastal Explorers" required />
+        </label>
+        <label class="field">
+          <span>Players (optional, comma-separated)</span>
+          <input type="text" id="joinPlayersInput" placeholder="e.g., Amina, Brian, Chloe" />
+        </label>
+        <button type="submit" class="btn btn-primary">Start Hunting</button>
+      </form>
+    </section>
+
+    <section class="progress-wrap" aria-label="Hunt Progress">
+      <div class="progress-bars" id="progressBars"></div>
+      <div class="progress-label" id="progressLabel">0 / 6 QUESTIONS SOLVED</div>
+    </section>
+
+    <section class="card scanner-card">
+      <div class="scanner-box" id="scannerBox">
+        <video id="qrVideo" class="qr-video" playsinline muted hidden></video>
+        <div class="scanner-overlay">
+          <div class="corner c-tl"></div>
+          <div class="corner c-tr"></div>
+          <div class="corner c-bl"></div>
+          <div class="corner c-br"></div>
+          <div class="scanner-label" id="scannerStatus">ALIGN QUESTION QR CODE</div>
+        </div>
+      </div>
+
+      <div class="scanner-controls">
+        <button type="button" class="btn btn-secondary" id="toggleCameraBtn">Start Camera</button>
+        <button type="button" class="btn btn-outline" id="toggleManualBtn">Enter Code Manually</button>
+      </div>
+
+      <form class="manual-form" id="manualForm" hidden>
+        <label class="field">
+          <span>Question Code</span>
+          <input type="text" id="codeInput" placeholder="e.g., A7B9XQ" autocomplete="off" required />
+        </label>
+        <button type="submit" class="btn btn-primary">Unlock Question</button>
+      </form>
+
+      <div class="feedback" id="scanFeedback" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card clue-card" id="clueCard">
+      <div class="clue-header">
+        <div>
+          <div class="eyebrow">Active Question</div>
+          <h2 class="clue-title" id="activeStationTitle">Ready to Scan</h2>
+        </div>
+        <span class="badge badge-cobalt" id="activeStationPts">SCAN QR</span>
+      </div>
+
+      <p class="clue-prompt" id="activeStationClue">
+        Scan a station QR code or enter its 6-character code manually to unlock the question.
+      </p>
+
+      <div class="question-box" id="questionBox">
+        <div class="question-label" id="activeStationQuestion"></div>
+        <form class="answer-form" id="answerForm">
+          <input type="text" id="answerInput" placeholder="Type your answer..." autocomplete="off" required />
+          <button type="submit" class="btn btn-primary">Submit Answer</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="discardQuestionBtn">Skip / Revisit Later</button>
+        </form>
+        <div class="feedback" id="answerFeedback" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card" id="discardedCard" hidden>
+      <div class="section-row">
+        <div>
+          <div class="eyebrow">Revisit Anytime</div>
+          <h2 class="section-title-sm">Skipped / Discarded Questions</h2>
+        </div>
+        <span class="mono-muted" id="discardedCountBadge">0 skipped</span>
+      </div>
+      <div class="questions-grid" id="discardedGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-row">
+        <div>
+          <div class="eyebrow">Progress Log</div>
+          <h2 class="section-title-sm">Discovered Questions</h2>
+        </div>
+        <span class="mono-muted" id="solvedCountBadge">0 completed</span>
+      </div>
+      <div class="questions-grid" id="discoveredGrid"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Primary Views">
+    <a href="index.html" class="nav-item active" aria-current="page">Hunt</a>
+    <a href="register.html" class="nav-item">Register</a>
+    <a href="scoreboard.html" class="nav-item">Scoreboard</a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/stations-seed.js"></script>
+  <script src="js/migration.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/player.js"></script>
+</body>
+</html>

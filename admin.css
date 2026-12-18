@@ -1,0 +1,33 @@
+.file-label {
+   cursor: pointer;
+}
+
+.qrcode-wrapper {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.qrcode-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+  display: block;
+}
+
+#qrcodeCanvas {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  width: 200px;
+  height: 200px;
+  display: block;
+  margin: 0 auto;
+}
+
+#downloadQrcode {
+  margin-top: 10px;
+  width: 100%;
+  display: block;
+}
